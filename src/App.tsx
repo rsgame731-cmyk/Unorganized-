@@ -6,50 +6,31 @@
 import {FormEvent, useEffect, useRef, useState} from 'react';
 import {MidnightBgm} from './audio/bgm';
 
-const TARGET_DROP_DATE = '2026-12-20T23:59:00';
-
-interface CountdownState {
-  days: string;
+interface LiveClockState {
   hours: string;
   minutes: string;
-  seconds: string;
-  expired: boolean;
+  period: 'AM' | 'PM';
 }
 
 function pad(value: number): string {
   return value < 10 ? `0${value}` : String(value);
 }
 
-function computeCountdown(targetMs: number): CountdownState {
-  const diff = targetMs - Date.now();
-  if (!Number.isFinite(targetMs) || diff <= 0) {
-    return {
-      days: '00',
-      hours: '00',
-      minutes: '00',
-      seconds: '00',
-      expired: true,
-    };
-  }
-
-  const totalSeconds = Math.floor(diff / 1000);
-  const days = Math.floor(totalSeconds / 86400);
-  const hours = Math.floor((totalSeconds % 86400) / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
+function getLiveClock(): LiveClockState {
+  const now = new Date();
+  const hours24 = now.getHours();
+  const period = hours24 >= 12 ? 'PM' : 'AM';
+  const hours12 = hours24 % 12 || 12;
 
   return {
-    days: pad(days),
-    hours: pad(hours),
-    minutes: pad(minutes),
-    seconds: pad(seconds),
-    expired: false,
+    hours: pad(hours12),
+    minutes: pad(now.getMinutes()),
+    period,
   };
 }
 
 export default function App() {
-  const targetMs = new Date(TARGET_DROP_DATE).getTime();
-  const [countdown, setCountdown] = useState<CountdownState>(() => computeCountdown(targetMs));
+  const [clock, setClock] = useState<LiveClockState>(() => getLiveClock());
   const [email, setEmail] = useState('');
   const [signupSubmitted, setSignupSubmitted] = useState(false);
   const [signupError, setSignupError] = useState<string | null>(null);
@@ -63,22 +44,13 @@ export default function App() {
   const wasPlayingBeforeHideRef = useRef(false);
 
   useEffect(() => {
-    const initial = computeCountdown(targetMs);
-    setCountdown(initial);
-    if (initial.expired) {
-      return;
-    }
-
+    setClock(getLiveClock());
     const timerId = window.setInterval(() => {
-      const next = computeCountdown(targetMs);
-      setCountdown(next);
-      if (next.expired) {
-        window.clearInterval(timerId);
-      }
+      setClock(getLiveClock());
     }, 1000);
 
     return () => window.clearInterval(timerId);
-  }, [targetMs]);
+  }, []);
 
   useEffect(() => {
     const bgm = new MidnightBgm();
@@ -172,7 +144,9 @@ export default function App() {
       <header className="hud">
         <div className="hud__inner">
           <span>
-            TIME: 11<span className="hud__colon">:</span>59 PM
+            TIME: {clock.hours}
+            <span className="hud__colon">:</span>
+            {clock.minutes} {clock.period}
           </span>
           <span>
             DROP: <span className="hud__soon">SOON</span>
@@ -209,22 +183,9 @@ export default function App() {
           <p className="hero__tagline">Chaos all week. Genius at the deadline.</p>
         </section>
 
-        <section className="countdown" aria-label="Countdown to drop">
+        <section className="countdown" aria-label="Drop status">
           <div className="countdown__box">
-            <span className="countdown__num">{countdown.days}</span>
-            <span className="countdown__label">DAYS</span>
-          </div>
-          <div className="countdown__box">
-            <span className="countdown__num">{countdown.hours}</span>
-            <span className="countdown__label">HRS</span>
-          </div>
-          <div className="countdown__box">
-            <span className="countdown__num">{countdown.minutes}</span>
-            <span className="countdown__label">MIN</span>
-          </div>
-          <div className="countdown__box">
-            <span className="countdown__num">{countdown.seconds}</span>
-            <span className="countdown__label">SEC</span>
+            <span className="countdown__soon">COMING SOON</span>
           </div>
         </section>
 

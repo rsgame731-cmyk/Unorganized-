@@ -155,35 +155,23 @@ body {
 }
 
 .countdown {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  display: block;
 }
 
 .countdown__box {
   background-color: var(--panel);
   border: 2px solid var(--text);
-  padding: 14px 4px;
+  padding: 22px 16px;
   text-align: center;
 }
 
-.countdown__num {
+.countdown__soon {
   display: block;
   font-family: var(--font-pixel);
-  font-size: clamp(18px, 5vw, 26px);
-  line-height: 1.2;
-  color: var(--red);
-  font-variant-numeric: tabular-nums;
-}
-
-.countdown__label {
-  display: block;
-  margin-top: 8px;
-  font-family: var(--font-pixel);
-  font-size: clamp(8px, 2vw, 10px);
+  font-size: clamp(18px, 5vw, 24px);
   line-height: 1.4;
-  letter-spacing: 0.06em;
-  color: var(--muted);
+  letter-spacing: 0.08em;
+  color: var(--red);
 }
 
 .panel {
