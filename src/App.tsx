@@ -6,10 +6,19 @@
 import {FormEvent, useEffect, useRef, useState} from 'react';
 import {MidnightBgm} from './audio/bgm';
 
+const TARGET_DROP_DATE = '2027-01-05T23:59:00';
+
 interface LiveClockState {
   hours: string;
   minutes: string;
   period: 'AM' | 'PM';
+}
+
+interface CountdownState {
+  days: string;
+  hours: string;
+  minutes: string;
+  seconds: string;
 }
 
 function pad(value: number): string {
@@ -29,8 +38,35 @@ function getLiveClock(): LiveClockState {
   };
 }
 
+function computeCountdown(targetMs: number): CountdownState {
+  const diff = targetMs - Date.now();
+  if (!Number.isFinite(targetMs) || diff <= 0) {
+    return {
+      days: '00',
+      hours: '00',
+      minutes: '00',
+      seconds: '00',
+    };
+  }
+
+  const totalSeconds = Math.floor(diff / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  return {
+    days: pad(days),
+    hours: pad(hours),
+    minutes: pad(minutes),
+    seconds: pad(seconds),
+  };
+}
+
 export default function App() {
+  const targetMs = new Date(TARGET_DROP_DATE).getTime();
   const [clock, setClock] = useState<LiveClockState>(() => getLiveClock());
+  const [countdown, setCountdown] = useState<CountdownState>(() => computeCountdown(targetMs));
   const [email, setEmail] = useState('');
   const [signupSubmitted, setSignupSubmitted] = useState(false);
   const [signupError, setSignupError] = useState<string | null>(null);
@@ -45,12 +81,15 @@ export default function App() {
 
   useEffect(() => {
     setClock(getLiveClock());
+    setCountdown(computeCountdown(targetMs));
+
     const timerId = window.setInterval(() => {
       setClock(getLiveClock());
+      setCountdown(computeCountdown(targetMs));
     }, 1000);
 
     return () => window.clearInterval(timerId);
-  }, []);
+  }, [targetMs]);
 
   useEffect(() => {
     const bgm = new MidnightBgm();
@@ -183,9 +222,22 @@ export default function App() {
           <p className="hero__tagline">Chaos all week. Genius at the deadline.</p>
         </section>
 
-        <section className="countdown" aria-label="Drop status">
+        <section className="countdown" aria-label="Countdown to drop">
           <div className="countdown__box">
-            <span className="countdown__soon">COMING SOON</span>
+            <span className="countdown__num">{countdown.days}</span>
+            <span className="countdown__label">DAYS</span>
+          </div>
+          <div className="countdown__box">
+            <span className="countdown__num">{countdown.hours}</span>
+            <span className="countdown__label">HRS</span>
+          </div>
+          <div className="countdown__box">
+            <span className="countdown__num">{countdown.minutes}</span>
+            <span className="countdown__label">MIN</span>
+          </div>
+          <div className="countdown__box">
+            <span className="countdown__num">{countdown.seconds}</span>
+            <span className="countdown__label">SEC</span>
           </div>
         </section>
 
